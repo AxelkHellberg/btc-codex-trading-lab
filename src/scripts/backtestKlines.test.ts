@@ -95,4 +95,62 @@ describe("historical Binance klines", () => {
 
     await expect(download()).rejects.toThrow("page did not advance the historical cursor");
   });
+
+  it.each([
+    ["duplicate rows", [kline(), kline()]],
+    ["descending rows", [kline(start + 60_000), kline()]],
+    ["overlapping intervals", [kline(), kline(start + 30_000)]],
+    ["a row starting at the previous close", [kline(), kline(start + 59_999)]],
+    ["a row before the requested start", [kline(start - 1), kline(start + 60_000)]]
+  ])("rejects %s even when the page advances", async (_name, page) => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(jsonResponse(page)).mockResolvedValue(jsonResponse([]));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(download(start + 120_000)).rejects.toThrow(
+      /\/fapi\/v1\/klines \(HTTP 200\): invalid row \d+ \(candle interval overlaps or precedes the historical cursor\)/
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["a duplicate from the prior page", [kline(), kline(start + 60_000)]],
+    ["an overlapping interval from the prior page", [kline(start + 30_000), kline(start + 90_000)]],
+    ["a later page starting at the prior close", [kline(start + 59_999), kline(start + 120_000)]]
+  ])("rejects %s without returning partial history", async (_name, page) => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(jsonResponse([kline()]))
+      .mockResolvedValueOnce(jsonResponse(page))
+      .mockResolvedValue(jsonResponse([]));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(download(start + 180_000)).rejects.toThrow(
+      "invalid row 1 (candle interval overlaps or precedes the historical cursor)"
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("preserves ordered adjacent rows across short pages and zero volumes", async () => {
+    const zeroVolume = kline(start + 60_000);
+    zeroVolume[5] = "0";
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(jsonResponse([kline(), zeroVolume]))
+      .mockResolvedValueOnce(jsonResponse([kline(start + 120_000)]));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const candles = await download(start + 180_000);
+
+    expect(candles.map((candle) => candle.openTime)).toEqual([start, start + 60_000, start + 120_000]);
+    expect(candles.map((candle) => candle.volume)).toEqual([2, 0, 2]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[1]![0]).toContain(`startTime=${start + 120_000}`);
+  });
+
+  it("keeps ordered nonoverlapping rows without inventing missing intervals", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse([kline(), kline(start + 120_000)])));
+
+    await expect(download(start + 180_000)).resolves.toMatchObject([
+      { openTime: start },
+      { openTime: start + 120_000 }
+    ]);
+  });
 });

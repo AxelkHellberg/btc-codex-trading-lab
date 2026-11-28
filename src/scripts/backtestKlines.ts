@@ -99,6 +99,15 @@ export const fetchHistoricalKlines = async (
     if (nextCursor <= cursor) {
       throw new Error(`${context}: page did not advance the historical cursor`);
     }
+    let minimumOpenTime = cursor;
+    for (const [index, candle] of candles.entries()) {
+      if (candle.openTime < minimumOpenTime) {
+        throw new Error(
+          `${context}: invalid row ${index + 1} (candle interval overlaps or precedes the historical cursor)`
+        );
+      }
+      minimumOpenTime = candle.closeTime + 1;
+    }
     rows.push(...candles);
     cursor = nextCursor;
   }
