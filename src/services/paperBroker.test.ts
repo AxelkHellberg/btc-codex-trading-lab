@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { config } from "../config.js";
 import type { DecisionContext, ExecutionPlan } from "../domain/types.js";
+import { createTestConfig } from "../testing/appConfig.fixture.js";
 import { PaperBroker } from "./brokers.js";
 
 const context = (): DecisionContext => ({
@@ -93,7 +93,7 @@ const context = (): DecisionContext => ({
 
 describe("PaperBroker", () => {
   it("manages break-even, partial TP, and trailing stop on a long trade", async () => {
-    const broker = new PaperBroker(config);
+    const broker = new PaperBroker(createTestConfig());
     const plan: ExecutionPlan = {
       action: "LONG",
       side: "BUY",
