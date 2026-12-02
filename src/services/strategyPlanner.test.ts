@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { config } from "../config.js";
 import type { DecisionContext } from "../domain/types.js";
+import { createTestConfig } from "../testing/appConfig.fixture.js";
 import { StrategyPlanner } from "./strategyPlanner.js";
 
 const buildContext = (regime: DecisionContext["context_summary"]["regime"] = "trend_up"): DecisionContext => ({
@@ -94,7 +94,7 @@ const buildContext = (regime: DecisionContext["context_summary"]["regime"] = "tr
 
 describe("StrategyPlanner", () => {
   it("builds a deterministic execution plan for a bullish breakout", () => {
-    const planner = new StrategyPlanner(config);
+    const planner = new StrategyPlanner(createTestConfig());
     const result = planner.plan(buildContext(), {
       bias: "LONG",
       confidence: 0.66,
@@ -113,7 +113,7 @@ describe("StrategyPlanner", () => {
   });
 
   it("flags range entries that are not explicit reversions", () => {
-    const planner = new StrategyPlanner(config);
+    const planner = new StrategyPlanner(createTestConfig());
     const result = planner.plan(buildContext("range"), {
       bias: "LONG",
       confidence: 0.7,
@@ -127,7 +127,7 @@ describe("StrategyPlanner", () => {
   });
 
   it("allows explicit range reversions and reports only confidence when edge is weak", () => {
-    const planner = new StrategyPlanner(config);
+    const planner = new StrategyPlanner(createTestConfig());
     const result = planner.plan(buildContext("range"), {
       bias: "SHORT",
       confidence: 0.29,
@@ -142,7 +142,7 @@ describe("StrategyPlanner", () => {
   });
 
   it("approves a moderate-confidence range reversion once it clears the regime floor", () => {
-    const planner = new StrategyPlanner(config);
+    const planner = new StrategyPlanner(createTestConfig());
     const result = planner.plan(buildContext("range"), {
       bias: "SHORT",
       confidence: 0.32,

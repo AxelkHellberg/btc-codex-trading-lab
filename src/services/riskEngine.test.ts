@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { config } from "../config.js";
 import type { DecisionContext } from "../domain/types.js";
+import { createTestConfig } from "../testing/appConfig.fixture.js";
 import { RiskEngine } from "./riskEngine.js";
 import { StrategyPlanner } from "./strategyPlanner.js";
 
@@ -96,6 +96,7 @@ const buildContext = (overrides?: Partial<DecisionContext["context_summary"]>): 
 
 describe("RiskEngine", () => {
   it("approves a valid trend-aligned long plan", () => {
+    const config = createTestConfig();
     const planner = new StrategyPlanner(config);
     const engine = new RiskEngine(config);
     const planning = planner.plan(buildContext(), {
@@ -115,6 +116,7 @@ describe("RiskEngine", () => {
   });
 
   it("rejects continuation entries in a range regime", () => {
+    const config = createTestConfig();
     const context = buildContext({
       regime: "range",
       momentum_score: 0.08,
@@ -137,6 +139,7 @@ describe("RiskEngine", () => {
   });
 
   it("rejects short continuation against an uptrend", () => {
+    const config = createTestConfig();
     const planner = new StrategyPlanner(config);
     const engine = new RiskEngine(config);
     const planning = planner.plan(buildContext(), {
@@ -154,6 +157,7 @@ describe("RiskEngine", () => {
   });
 
   it("does not mislabel a valid range reversion as structurally invalid", () => {
+    const config = createTestConfig();
     const context = buildContext({
       regime: "range",
       momentum_score: -0.08,
