@@ -13,25 +13,52 @@ afterEach(() => {
 });
 
 describe("config", () => {
-  it("defaults CODEX_USE_CLI_FALLBACK to true when unset", async () => {
-    delete process.env.CODEX_USE_CLI_FALLBACK;
+  it.each([undefined, "", "  "])("defaults CODEX_USE_CLI_FALLBACK to true for %j", async (value) => {
+    if (value === undefined) {
+      delete process.env.CODEX_USE_CLI_FALLBACK;
+    } else {
+      process.env.CODEX_USE_CLI_FALLBACK = value;
+    }
 
     const { config } = await loadConfig();
 
     expect(config.codex.useCliFallback).toBe(true);
   });
 
-  it("accepts common false-like values for CODEX_USE_CLI_FALLBACK", async () => {
-    for (const value of ["false", "FALSE", "0", "no", "off"]) {
-      process.env = {
-        ...ORIGINAL_ENV,
-        CODEX_USE_CLI_FALLBACK: value
-      };
+  it.each(["true", "TRUE", "1", "yes", "on", " On "])(
+    "enables CODEX_USE_CLI_FALLBACK for %j",
+    async (value) => {
+      process.env.CODEX_USE_CLI_FALLBACK = value;
 
       const { config } = await loadConfig();
-      expect(config.codex.useCliFallback, `expected ${value} to disable fallback`).toBe(false);
+      expect(config.codex.useCliFallback).toBe(true);
     }
-  });
+  );
+
+  it.each(["false", "FALSE", "0", "no", "off", " OFF "])(
+    "disables CODEX_USE_CLI_FALLBACK for %j",
+    async (value) => {
+      process.env.CODEX_USE_CLI_FALLBACK = value;
+
+      const { config } = await loadConfig();
+      expect(config.codex.useCliFallback).toBe(false);
+    }
+  );
+
+  it.each(["flase", " disabled ", "2", "null", "true false"])(
+    "rejects unknown CODEX_USE_CLI_FALLBACK token %j",
+    async (value) => {
+      process.env.CODEX_USE_CLI_FALLBACK = value;
+
+      await expect(loadConfig()).rejects.toMatchObject({
+        issues: [expect.objectContaining({
+          code: "custom",
+          path: ["CODEX_USE_CLI_FALLBACK"],
+          message: "Expected true, 1, yes, on, false, 0, no, off, or a blank value"
+        })]
+      });
+    }
+  );
 
   it("trims and splits configured feed lists", async () => {
     process.env = {

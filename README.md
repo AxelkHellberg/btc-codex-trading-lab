@@ -84,6 +84,12 @@ Runtime flow:
 6. Start the app:
    - `npm run dev`
 
+`CODEX_USE_CLI_FALLBACK` accepts `true`, `1`, `yes`, or `on` to enable the CLI
+fallback and `false`, `0`, `no`, or `off` to disable it. Values are trimmed and
+case-insensitive. An unset or blank value defaults to enabled. Any other value,
+such as `flase` or `disabled`, fails configuration validation with the setting
+name in the error.
+
 Useful commands:
 
 - `npm test`

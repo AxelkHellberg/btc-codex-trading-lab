@@ -10,7 +10,11 @@ const csvToList = (raw: string): string[] =>
     .map((value) => value.trim())
     .filter(Boolean);
 
-const parseBooleanEnv = (raw: string | undefined, defaultValue: boolean): boolean => {
+const parseBooleanEnv = (
+  raw: string | undefined,
+  defaultValue: boolean,
+  context: z.RefinementCtx
+): boolean => {
   if (raw === undefined) {
     return defaultValue;
   }
@@ -28,7 +32,11 @@ const parseBooleanEnv = (raw: string | undefined, defaultValue: boolean): boolea
     return true;
   }
 
-  return defaultValue;
+  context.addIssue({
+    code: z.ZodIssueCode.custom,
+    message: "Expected true, 1, yes, on, false, 0, no, off, or a blank value"
+  });
+  return z.NEVER;
 };
 
 const envSchema = z.object({
@@ -63,7 +71,7 @@ const envSchema = z.object({
   CODEX_USE_CLI_FALLBACK: z
     .string()
     .optional()
-    .transform((value) => parseBooleanEnv(value, true))
+    .transform((value, context) => parseBooleanEnv(value, true, context))
 });
 
 const parsed = envSchema.parse(process.env);
