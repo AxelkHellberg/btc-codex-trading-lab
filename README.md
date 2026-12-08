@@ -108,6 +108,17 @@ Useful commands:
 - `./scripts/run-paper.sh`
 - `./scripts/run-live.sh`
 
+### Historical replay inputs
+
+The backtest requests one-minute candles and calculates indicator windows by row
+offset. Before looking up exchange filters or replaying any bar, it requires every
+returned candle to span exactly one minute and every following candle to begin
+immediately after the preceding close. Missing or irregular internal intervals
+fail the run instead of turning a multi-minute move into a one-minute return.
+The downloader still preserves ordered gaps for callers; this stricter check is
+specific to replay. It does not require coverage of the entire requested range,
+fill missing candles, or establish that an empty range contains evaluable history.
+
 ## Operations
 
 macOS background run:
