@@ -95,6 +95,21 @@ const main = async (): Promise<void> => {
   const endTime = Date.now();
   const startTime = endTime - days * 24 * 60 * 60 * 1000;
   const candles = await fetchHistoricalKlines(config.binance.restBaseUrl, config.symbol, startTime, endTime);
+  // Replay indicators use row offsets as minute offsets, so missing intervals
+  // must be rejected before any history is evaluated.
+  for (const [index, candle] of candles.entries()) {
+    if (candle.closeTime - candle.openTime + 1 !== 60_000) {
+      throw new Error(
+        `Backtest ${config.symbol} requires one-minute candles: row ${index + 1} has an invalid interval width`
+      );
+    }
+    const previous = candles[index - 1];
+    if (previous && candle.openTime !== previous.closeTime + 1) {
+      throw new Error(
+        `Backtest ${config.symbol} requires consecutive one-minute candles: row ${index + 1} opens at ${candle.openTime}, expected ${previous.closeTime + 1}`
+      );
+    }
+  }
   const filters = await client.getSymbolFilters(config.symbol);
   let wins = 0;
   let losses = 0;
