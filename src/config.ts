@@ -15,7 +15,7 @@ const envSchema = z.object({
   APP_PORT: z.coerce.number().int().positive().default(3000),
   LOG_LEVEL: z.string().default("info"),
   TRADING_MODE: z.enum(["paper", "live"]).default("paper"),
-  SYMBOL: z.string().default("BTCUSDT"),
+  SYMBOL: z.string().trim().min(1, "SYMBOL must not be blank").default("BTCUSDT"),
   BINANCE_FUTURES_BASE_URL: z.string().url().default("https://fapi.binance.com"),
   BINANCE_FUTURES_WS_URL: z.string().url().default("wss://fstream.binance.com/stream"),
   BINANCE_API_KEY: z.string().default(""),
