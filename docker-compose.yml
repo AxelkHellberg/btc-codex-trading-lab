@@ -10,14 +10,15 @@ services:
     env_file:
       - .env
     environment:
-      HOME: /root
+      HOME: /home/node
+      CODEX_HOME: /home/node/.codex
       POSTGRES_URL: postgres://postgres:postgres@postgres:5432/trader
       REDIS_URL: redis://redis:6379
     ports:
       - "${APP_PORT:-3300}:${APP_PORT:-3300}"
     restart: unless-stopped
     volumes:
-      - ${HOME}/.codex:/root/.codex
+      - codex-runtime:/home/node/.codex
 
   postgres:
     image: postgres:17-alpine
@@ -44,5 +45,6 @@ services:
       - redis-data:/data
 
 volumes:
+  codex-runtime:
   postgres-data:
   redis-data:

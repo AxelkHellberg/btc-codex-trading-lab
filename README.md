@@ -84,6 +84,33 @@ Runtime flow:
 6. Start the app:
    - `npm run dev`
 
+### Container authentication
+
+The Compose app runs as the image's unprivileged `node` user. Its Codex credentials,
+configuration and session files live in the project-scoped `codex-runtime` Docker
+volume at `/home/node/.codex`. The container does not mount your host Codex home,
+and an existing host login is not copied into it.
+
+After creating `.env`, build the image and authenticate this dedicated runtime:
+
+```bash
+docker compose build app
+docker compose run --rm --no-deps app npx --no-install codex login --device-auth
+docker compose run --rm --no-deps app npx --no-install codex login status
+```
+
+These one-off commands use the app image without starting the trading service or
+its backing services. The SDK and CLI fallback inherit the same `CODEX_HOME`.
+After authentication, follow the paper-mode preflight before starting the app.
+`login status` checks stored authentication; it does not verify model access or
+the container host's support for the configured Codex sandbox.
+The volume remains writable so Codex can refresh credentials and persist sessions.
+Treat it as sensitive: application processes and Docker administrators can access
+its contents. For deployment, use a dedicated runtime account and managed credential
+storage rather than sharing a developer's login. `docker compose down -v` removes
+this login along with the project's database and Redis volumes; ordinary
+`docker compose down` preserves them.
+
 ### Paper-first startup
 
 Keep `TRADING_MODE=paper` while validating a new environment. Before relying on the running service, run:
