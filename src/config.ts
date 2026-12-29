@@ -13,7 +13,7 @@ const csvToList = (raw: string): string[] =>
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   APP_PORT: z.coerce.number().int().positive().default(3000),
-  LOG_LEVEL: z.string().default("info"),
+  LOG_LEVEL: z.enum(["trace", "debug", "info", "warn", "error", "fatal", "silent"]).default("info"),
   TRADING_MODE: z.enum(["paper", "live"]).default("paper"),
   SYMBOL: z.string().default("BTCUSDT"),
   BINANCE_FUTURES_BASE_URL: z.string().url().default("https://fapi.binance.com"),
