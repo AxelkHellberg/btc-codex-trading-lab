@@ -84,6 +84,11 @@ Runtime flow:
 6. Start the app:
    - `npm run dev`
 
+`ONCHAIN_BASE_URL` must be an HTTP(S) API base URL without credentials, a query
+or a fragment. Configuration trims surrounding whitespace and trailing slashes,
+while preserving a base path such as `/api` or `/custom/api` when appending the
+on-chain endpoints. The default remains `https://mempool.space/api`.
+
 ### Paper-first startup
 
 Keep `TRADING_MODE=paper` while validating a new environment. Before relying on the running service, run:

@@ -10,6 +10,18 @@ const csvToList = (raw: string): string[] =>
     .map((value) => value.trim())
     .filter(Boolean);
 
+const onchainBaseUrlSchema = z.string().trim().url().refine((value) => {
+  try {
+    const url = new URL(value);
+    return (url.protocol === "http:" || url.protocol === "https:")
+      && !url.username && !url.password
+      && !url.href.includes("?") && !url.href.includes("#");
+  } catch {
+    return false;
+  }
+}, "Use an HTTP(S) API base URL without credentials, a query or a fragment.")
+  .transform((value) => value.replace(/\/+$/, ""));
+
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   APP_PORT: z.coerce.number().int().positive().default(3000),
@@ -26,7 +38,7 @@ const envSchema = z.object({
   TELEGRAM_CHAT_ID: z.string().default(""),
   NEWS_FEEDS: z.string().default(""),
   MACRO_FEEDS: z.string().default(""),
-  ONCHAIN_BASE_URL: z.string().url().default("https://mempool.space/api"),
+  ONCHAIN_BASE_URL: onchainBaseUrlSchema.default("https://mempool.space/api"),
   RISK_PER_TRADE: z.coerce.number().positive().default(0.005),
   MAX_LEVERAGE: z.coerce.number().int().positive().default(3),
   MAX_DAILY_LOSS: z.coerce.number().positive().default(0.02),
